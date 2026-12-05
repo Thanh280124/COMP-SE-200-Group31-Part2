@@ -1,4 +1,3 @@
-
 # AI-Assisted Testing - Group 31
 
 ## 1. AI Tool
@@ -67,7 +66,7 @@ It is a reconstructed summary, not a verbatim prompt.
 
 The actual user request initiating this stage was:
 
-> rồi xong hết rồi tiếp
+> done, let's continue
 
 This means that the previous implementation stage
 was completed and the testing work should continue.
@@ -176,7 +175,7 @@ The function performs numeric conversion.
 It does not validate monetary amounts or
 guarantee currency-specific rounding.
 
-## 7. Validation
+## 7. Validation and review status
 
 The generated test suites were executed locally
 using Jest.
@@ -194,16 +193,17 @@ were collected and analysed.
 - [X] Investigate all five failed AI tests.
 - [X] Associate observed failures with BUG-001.
 
-### Human Review
+### Assertion review and remaining verification
 
-- [ ] Independently review all generated assertions.
-- [ ] Confirm robustness-test assumptions.
-- [ ] Record any incorrect AI suggestions.
-- [ ] Record any human corrections.
-- [ ] Record actual human effort and review time.
+A final documentation review checked the recorded results against the repository and identified the following oracle considerations:
 
-The remaining review items should be completed
-and updated based on the student's actual work.
+- The fixed-input flattening invariant (AI-CH-12) is appropriate for positive integer chunk sizes; it is not randomized property-based testing.
+- Default, fractional, string and null-like inputs require care when distinguishing documented behaviour from robustness assumptions.
+- Symbol conversion in `toNumber` follows the library-specific contract, not native `Number(Symbol())` behaviour.
+- The five AI failures are consistent with BUG-001; they do not establish five distinct defects. `chunk` also depends on `slice`, so boundary failures require separate analysis.
+- The later `add` tests AD-08–AD-12 assume string coercion or rejection beyond the documented numeric parameter types. Treat these as robustness/application-compatibility findings unless an independent contract supports them.
+
+The repository records execution and failure investigation, but does not establish that the students independently reviewed every assertion or recorded every correction. No systematic human review time or quantified time saving is available. The students must verify the assumptions and disclose any actual corrections or additional AI use before submitting the report. This documentation review is not a substitute for their independent validation.
 
 ## 8. Phase 1 Baseline
 
@@ -244,9 +244,11 @@ AI-only coverage:
 
     npm run test:coverage -- tests/ai/ --coverageDirectory=coverage/ai-only
 
-Combined coverage:
+Combined coverage (reproducing only the four comparison suites in the completed repository):
 
-    npm run test:coverage
+    npm run test:coverage -- tests/manual/ tests/ai/ --coverageDirectory=coverage/comparison
+
+At the original comparison stage, `npm run test:coverage` was sufficient because the other eight suites had not yet been added. The coverage configuration includes all ten selected source files in each comparison run.
 
 ### 9.3 Test Execution Summary
 
@@ -357,16 +359,9 @@ This is consistent with BUG-001.
 
 The original source code remains unchanged.
 
-### 9.9 Current Limitations
+### 9.9 Scope of the historical comparison
 
-Only chunk.js and toNumber.js have dedicated
-test suites at this stage.
-
-The remaining eight selected functions will
-be tested in the next implementation phase.
-
-The overall statement and branch coverage
-targets of 80% have not yet been achieved.
+At the time of this experiment, only `chunk.js` and `toNumber.js` had dedicated suites. The 80% overall statement and branch coverage targets had not yet been reached. These figures are historical comparison results, not the final project results. All ten selected functions now have dedicated test suites (see Section 16).
 
 ## 10. Comparison
 
@@ -407,8 +402,7 @@ The Phase 1 tests also exposed unexpected undefined
 elements when the chunk size exceeds the remaining
 array length.
 
-A boundary-handling defect in slice.js is suspected
-and requires direct testing.
+At the comparison stage, a boundary-handling defect in `slice.js` was suspected. Later direct tests reproduced the out-of-bounds behaviour; see the slice test suite and its evidence. This later finding is not a new defect discovered by the original AI experiment.
 
 ### 10.3 Pass Rate Interpretation
 
@@ -577,9 +571,7 @@ written independently without AI assistance.
 | GitHub Actions test results | 16-ai-tests-ci-results.png          |
 | Coveralls build             | 17-ai-tests-coveralls.png           |
 
-The GitHub Actions and Coveralls evidence
-must be collected after pushing the AI
-test implementation.
+These screenshots are present in `report-evidence/`. Baseline screenshots 08–12 provide the corresponding Phase 1 evidence. The final project evidence is listed in Section 16.
 
 ## 14. Project Links
 
@@ -614,5 +606,24 @@ The results demonstrate that AI can support
 test design and implementation, but human
 validation remains necessary.
 
-The next stage is to implement tests for
-the remaining eight selected functions.
+The remaining eight selected functions have since been tested. The historical comparison remains separate from the final project-wide results.
+
+## 16. Final implementation status
+
+The repository snapshot includes 12 suites covering all ten selected functions. The final recorded CI test summary and Coveralls build (commit dated 4 December 2026) show:
+
+| Metric                             |   Final recorded result |
+| ---------------------------------- | ----------------------: |
+| Test suites                        | 12 (5 passed, 7 failed) |
+| Tests                              |                     124 |
+| Passed                             |                      97 |
+| Failed                             |                      27 |
+| Pass rate                          |                  78.23% |
+| Execution rate (implemented tests) |                    100% |
+| Statement coverage                 |          98.83% (85/86) |
+| Branch coverage                    |          88.46% (69/78) |
+| Function coverage                  |            100% (11/11) |
+| Line coverage                      |          98.82% (84/85) |
+| Coveralls aggregate coverage       |                 93.865% |
+
+Evidence: [final CI results](../report-evidence/38-defaultTo-ci-results.png) and [final Coveralls build](../report-evidence/39-defaultTo-coveralls.png). These figures are transcribed from the recorded evidence, not from a new execution. Both Phase 1 coverage targets (80%) were exceeded. The 27 failures still require classification; coverage alone does not demonstrate production readiness. No E2E application testing was performed by these unit suites.
